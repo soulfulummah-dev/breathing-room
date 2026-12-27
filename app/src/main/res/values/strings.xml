@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Breathing Room</string>
+    <string name="ready">Press Start when you are comfortable</string>
+    <string name="breathe_in">Breathe in, %1$d</string>
+    <string name="breathe_out">Breathe out, %1$d</string>
+    <string name="start">Start</string>
+    <string name="pause">Pause</string>
+</resources>
