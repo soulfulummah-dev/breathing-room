@@ -14,5 +14,10 @@ class BreathClock {
         startedAt = null
     }
 
+    fun reset() {
+        savedMillis = 0L
+        startedAt = null
+    }
+
     fun elapsed(nowMillis: Long): Long = savedMillis + (startedAt?.let { nowMillis - it } ?: 0L)
 }

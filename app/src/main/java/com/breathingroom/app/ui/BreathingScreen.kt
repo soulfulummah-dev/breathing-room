@@ -3,6 +3,7 @@ package com.breathingroom.app.ui
 import android.os.SystemClock
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -23,7 +25,9 @@ import com.breathingroom.app.R
 import com.breathingroom.app.breathing.BreathClock
 import com.breathingroom.app.breathing.BreathPattern
 import com.breathingroom.app.breathing.BreathPhase
+import com.breathingroom.app.breathing.SessionLength
 import com.pico.spatial.ui.design.Button
+import com.pico.spatial.ui.design.ButtonDefaults
 import com.pico.spatial.ui.design.Text
 import com.pico.spatial.ui.foundation.content.SpatialView
 import com.pico.spatial.ui.foundation.layout.requiredDepth
@@ -34,15 +38,31 @@ fun BreathingScreen() {
     val clock = remember { BreathClock() }
     val orb = remember { Orb() }
     var running by remember { mutableStateOf(false) }
+    var length by remember { mutableStateOf(SessionLength.ONE) }
     // Only what the text needs, so the panel redraws once a second and not on every frame.
     var prompt by remember { mutableStateOf<Pair<BreathPhase, Int>?>(null) }
+    var timeLeft by remember { mutableStateOf(length.timeLeft(0)) }
+
+    fun backToStart() {
+        running = false
+        clock.reset()
+        orb.setFullness(0f)
+        prompt = null
+        timeLeft = length.timeLeft(0)
+    }
 
     LaunchedEffect(running) {
         while (running) {
             withFrameMillis {
-                val moment = pattern.at(clock.elapsed(SystemClock.uptimeMillis()))
-                orb.setFullness(moment.fullness)
-                prompt = moment.phase to moment.secondsLeft
+                val elapsed = clock.elapsed(SystemClock.uptimeMillis())
+                if (length.isOver(elapsed)) {
+                    backToStart()
+                } else {
+                    val moment = pattern.at(elapsed)
+                    orb.setFullness(moment.fullness)
+                    prompt = moment.phase to moment.secondsLeft
+                    timeLeft = length.timeLeft(elapsed)
+                }
             }
         }
     }
@@ -50,13 +70,22 @@ fun BreathingScreen() {
     Column(
         modifier = Modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically)
+        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
     ) {
         SpatialView(
-            modifier = Modifier.fillMaxWidth().height(480.dp).requiredDepth(400.dp),
+            modifier = Modifier.fillMaxWidth().height(420.dp).requiredDepth(400.dp),
             initial = { content, _ -> content.addEntity(orb.entity) }
         )
         Text(text = promptText(prompt), fontSize = 32.sp)
+        Text(text = timeLeft, fontSize = 20.sp)
+        LengthPicker(
+            selected = length,
+            enabled = !running,
+            onSelect = {
+                length = it
+                backToStart()
+            }
+        )
         Button(
             modifier = Modifier.size(width = 180.dp, height = 60.dp),
             onClick = {
@@ -69,6 +98,32 @@ fun BreathingScreen() {
                 text = stringResource(if (running) R.string.pause else R.string.start),
                 fontSize = 20.sp
             )
+        }
+    }
+}
+
+/** Choosing a length starts the session again from the beginning. */
+@Composable
+private fun LengthPicker(
+    selected: SessionLength,
+    enabled: Boolean,
+    onSelect: (SessionLength) -> Unit
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        for (length in SessionLength.entries) {
+            val isSelected = length == selected
+            Button(
+                modifier = Modifier.size(width = 110.dp, height = 48.dp),
+                enabled = enabled,
+                colors =
+                    ButtonDefaults.buttonColors(
+                        containerColor = if (isSelected) Color.White else Color.Transparent,
+                        contentColor = if (isSelected) Color.Black else Color.White
+                    ),
+                onClick = { onSelect(length) }
+            ) {
+                Text(text = stringResource(R.string.minutes, length.minutes), fontSize = 18.sp)
+            }
         }
     }
 }
