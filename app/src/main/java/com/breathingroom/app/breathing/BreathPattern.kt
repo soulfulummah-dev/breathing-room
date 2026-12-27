@@ -23,6 +23,9 @@ class BreathPattern(private val inMillis: Long = 4_000, private val outMillis: L
         require(inMillis > 0 && outMillis > 0) { "Both phases must last longer than zero" }
     }
 
+    /** How many complete breaths fit in this time. */
+    fun breathsIn(millis: Long): Int = (millis.coerceAtLeast(0) / (inMillis + outMillis)).toInt()
+
     fun at(elapsedMillis: Long): BreathMoment {
         val position = elapsedMillis.coerceAtLeast(0) % (inMillis + outMillis)
         return if (position < inMillis) {

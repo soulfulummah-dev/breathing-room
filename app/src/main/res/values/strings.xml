@@ -7,4 +7,7 @@
     <string name="minutes">%1$d min</string>
     <string name="start">Start</string>
     <string name="pause">Pause</string>
+    <string name="finished">Well done</string>
+    <string name="finished_detail">You took %1$d slow breaths. Rest a moment before you get up.</string>
+    <string name="go_again">Go again</string>
 </resources>

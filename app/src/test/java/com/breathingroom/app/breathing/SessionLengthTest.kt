@@ -28,6 +28,18 @@ class SessionLengthTest {
     }
 
     @Test
+    fun countsTheBreathsInEachSession() {
+        val counts = SessionLength.entries.map { BreathPattern().breathsIn(it.millis) }
+        assertEquals(listOf(6, 18, 30), counts)
+    }
+
+    @Test
+    fun onlyCompleteBreathsCount() {
+        assertEquals(0, BreathPattern().breathsIn(9_999))
+        assertEquals(1, BreathPattern().breathsIn(10_000))
+    }
+
+    @Test
     fun resetClearsTheClock() {
         val clock = BreathClock()
         clock.start(0)

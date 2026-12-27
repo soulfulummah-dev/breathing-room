@@ -8,12 +8,12 @@ A small spatial app for PICO OS 6. One floating orb grows as you breathe in and 
 - A prompt with a countdown
 - Start and Pause, which continue from where you stopped
 - Sessions of 1, 3 or 5 minutes with the time left, always ending on a complete breath
+- A finish message with the number of breaths you took, and a button to go again
 - Tests for the rhythm, the timer and the sessions
 
 ## What is not done yet
 
 - **The app builds, but it has not been run on a headset or emulator yet.**
-- A finish message
 
 ## Build it
 

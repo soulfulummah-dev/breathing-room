@@ -42,9 +42,11 @@ fun BreathingScreen() {
     // Only what the text needs, so the panel redraws once a second and not on every frame.
     var prompt by remember { mutableStateOf<Pair<BreathPhase, Int>?>(null) }
     var timeLeft by remember { mutableStateOf(length.timeLeft(0)) }
+    var finished by remember { mutableStateOf(false) }
 
     fun backToStart() {
         running = false
+        finished = false
         clock.reset()
         orb.setFullness(0f)
         prompt = null
@@ -57,6 +59,7 @@ fun BreathingScreen() {
                 val elapsed = clock.elapsed(SystemClock.uptimeMillis())
                 if (length.isOver(elapsed)) {
                     backToStart()
+                    finished = true
                 } else {
                     val moment = pattern.at(elapsed)
                     orb.setFullness(moment.fullness)
@@ -76,8 +79,19 @@ fun BreathingScreen() {
             modifier = Modifier.fillMaxWidth().height(420.dp).requiredDepth(400.dp),
             initial = { content, _ -> content.addEntity(orb.entity) }
         )
-        Text(text = promptText(prompt), fontSize = 32.sp)
-        Text(text = timeLeft, fontSize = 20.sp)
+        Text(
+            text = if (finished) stringResource(R.string.finished) else promptText(prompt),
+            fontSize = 32.sp
+        )
+        Text(
+            text =
+                if (finished) {
+                    stringResource(R.string.finished_detail, pattern.breathsIn(length.millis))
+                } else {
+                    timeLeft
+                },
+            fontSize = 20.sp
+        )
         LengthPicker(
             selected = length,
             enabled = !running,
@@ -92,10 +106,18 @@ fun BreathingScreen() {
                 val now = SystemClock.uptimeMillis()
                 if (running) clock.pause(now) else clock.start(now)
                 running = !running
+                finished = false
             }
         ) {
             Text(
-                text = stringResource(if (running) R.string.pause else R.string.start),
+                text =
+                    stringResource(
+                        when {
+                            running -> R.string.pause
+                            finished -> R.string.go_again
+                            else -> R.string.start
+                        }
+                    ),
                 fontSize = 20.sp
             )
         }
