@@ -4,7 +4,8 @@ A small spatial app for PICO OS 6. One floating orb grows as you breathe in and 
 
 ## What is written so far
 
-- A 3D orb that follows a slow rhythm: 4 seconds in, 6 seconds out
+- A 3D orb that follows a slow rhythm
+- Two rhythms to choose from: 4 seconds in and 6 out, or 5 in and 5 out
 - A prompt with a countdown
 - Start and Pause, which continue from where you stopped
 - Sessions of 1, 3 or 5 minutes with the time left, always ending on a complete breath

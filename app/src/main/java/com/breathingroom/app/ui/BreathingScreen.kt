@@ -23,8 +23,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.breathingroom.app.R
 import com.breathingroom.app.breathing.BreathClock
-import com.breathingroom.app.breathing.BreathPattern
 import com.breathingroom.app.breathing.BreathPhase
+import com.breathingroom.app.breathing.Rhythm
 import com.breathingroom.app.breathing.SessionLength
 import com.pico.spatial.ui.design.Button
 import com.pico.spatial.ui.design.ButtonDefaults
@@ -34,11 +34,11 @@ import com.pico.spatial.ui.foundation.layout.requiredDepth
 
 @Composable
 fun BreathingScreen() {
-    val pattern = remember { BreathPattern() }
     val clock = remember { BreathClock() }
     val orb = remember { Orb() }
     var running by remember { mutableStateOf(false) }
     var length by remember { mutableStateOf(SessionLength.ONE) }
+    var rhythm by remember { mutableStateOf(Rhythm.CALM) }
     // Only what the text needs, so the panel redraws once a second and not on every frame.
     var prompt by remember { mutableStateOf<Pair<BreathPhase, Int>?>(null) }
     var timeLeft by remember { mutableStateOf(length.timeLeft(0)) }
@@ -61,7 +61,7 @@ fun BreathingScreen() {
                     backToStart()
                     finished = true
                 } else {
-                    val moment = pattern.at(elapsed)
+                    val moment = rhythm.pattern.at(elapsed)
                     orb.setFullness(moment.fullness)
                     prompt = moment.phase to moment.secondsLeft
                     timeLeft = length.timeLeft(elapsed)
@@ -86,15 +86,27 @@ fun BreathingScreen() {
         Text(
             text =
                 if (finished) {
-                    stringResource(R.string.finished_detail, pattern.breathsIn(length.millis))
+                    stringResource(R.string.finished_detail, rhythm.pattern.breathsIn(length.millis))
                 } else {
                     timeLeft
                 },
             fontSize = 20.sp
         )
-        LengthPicker(
+        ChoiceRow(
+            choices = Rhythm.entries,
+            selected = rhythm,
+            enabled = !running,
+            label = { stringResource(R.string.rhythm, it.inSeconds, it.outSeconds) },
+            onSelect = {
+                rhythm = it
+                backToStart()
+            }
+        )
+        ChoiceRow(
+            choices = SessionLength.entries,
             selected = length,
             enabled = !running,
+            label = { stringResource(R.string.minutes, it.minutes) },
             onSelect = {
                 length = it
                 backToStart()
@@ -124,27 +136,29 @@ fun BreathingScreen() {
     }
 }
 
-/** Choosing a length starts the session again from the beginning. */
+/** A row of buttons with one choice selected. */
 @Composable
-private fun LengthPicker(
-    selected: SessionLength,
+private fun <T> ChoiceRow(
+    choices: List<T>,
+    selected: T,
     enabled: Boolean,
-    onSelect: (SessionLength) -> Unit
+    label: @Composable (T) -> String,
+    onSelect: (T) -> Unit
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        for (length in SessionLength.entries) {
-            val isSelected = length == selected
+        for (choice in choices) {
+            val isSelected = choice == selected
             Button(
-                modifier = Modifier.size(width = 110.dp, height = 48.dp),
+                modifier = Modifier.size(width = 140.dp, height = 48.dp),
                 enabled = enabled,
                 colors =
                     ButtonDefaults.buttonColors(
                         containerColor = if (isSelected) Color.White else Color.Transparent,
                         contentColor = if (isSelected) Color.Black else Color.White
                     ),
-                onClick = { onSelect(length) }
+                onClick = { onSelect(choice) }
             ) {
-                Text(text = stringResource(R.string.minutes, length.minutes), fontSize = 18.sp)
+                Text(text = label(choice), fontSize = 18.sp)
             }
         }
     }
